@@ -157,7 +157,7 @@ export function protect({ policies, guard, telemetry, trustedProxies }) {
 
 export function storeProxy(target) {
   const proxy = createProxyMiddleware({
-    target, changeOrigin: true, xfwd: false, timeout: 9500, proxyTimeout: 8000,
+    target, changeOrigin: true, xfwd: false, proxyTimeout: 8000,
     on: {
       proxyReq(upstream, req, res) {
         const permitted = new Set(['host', 'accept', 'user-agent', 'authorization', 'content-type']);

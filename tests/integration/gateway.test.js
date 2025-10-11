@@ -3,6 +3,7 @@ import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import { GenericContainer } from 'testcontainers';
 import { readFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
+import { Agent, get } from 'node:http';
 import pg from 'pg';
 import { createClient } from 'redis';
 import request from 'supertest';
@@ -157,6 +158,27 @@ describe('gateway with PostgreSQL, Redis and a real upstream', () => {
     await auth(gateway.delete('/api/security/blocks/127.0.0.1')).expect(204);
     await gateway.get(productPath).expect(200);
     expect((await auth(gateway.get('/api/blocks'))).body.history[0].releasedAt).toBeTruthy();
+  });
+  it('does not accumulate timeout listeners on a reused ingress socket', async () => {
+    const sockets = [];
+    const track = socket => sockets.push(socket);
+    const agent = new Agent({ keepAlive: true, maxSockets: 1 });
+    gatewayServer.on('connection', track);
+    try {
+      for (let i = 0; i < 15; i++) {
+        await new Promise((resolve, reject) => {
+          get({ hostname: '127.0.0.1', port: gatewayServer.address().port, path: productPath, agent }, response => {
+            expect(response.statusCode).toBe(200);
+            response.resume().on('end', resolve).on('error', reject);
+          }).on('error', reject);
+        });
+      }
+      expect(sockets).toHaveLength(1);
+      expect(sockets[0].listenerCount('timeout')).toBeLessThan(4);
+    } finally {
+      agent.destroy();
+      gatewayServer.off('connection', track);
+    }
   });
   it('limits repeated failed logins and serves dashboard and both report formats', async () => {
     const p = policies.get();
