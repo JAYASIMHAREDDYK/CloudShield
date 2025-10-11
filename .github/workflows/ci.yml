@@ -33,6 +33,11 @@ jobs:
         run: npm audit --audit-level=moderate
       - name: Scan Git history for secrets
         run: docker run --rm -v "${PWD}:/repo:ro" zricethezav/gitleaks:v8.30.1 git --redact /repo
+      - name: Validate Terraform without AWS credentials
+        run: |
+          docker run --rm -v "${PWD}/infrastructure/terraform:/tf" -w /tf hashicorp/terraform:1.13.5 fmt -check
+          docker run --rm -v "${PWD}/infrastructure/terraform:/tf" -w /tf hashicorp/terraform:1.13.5 init -backend=false -input=false
+          docker run --rm -v "${PWD}/infrastructure/terraform:/tf" -w /tf hashicorp/terraform:1.13.5 validate
       - name: Build and start all services
         run: docker compose up -d --build --wait
       - name: Browser verification
