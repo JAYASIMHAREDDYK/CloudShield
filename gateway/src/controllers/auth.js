@@ -25,7 +25,7 @@ export async function operatorAuth(db, env) {
     if (!user?.enabled) throw new HttpError(401, 'Authentication required');
     return { user, expiry: claims.exp };
   };
-  const routes = Router();
+  const routes = Router({ caseSensitive: true, strict: true });
   routes.post('/login', async (req, res) => {
     const { email, password } = validate(credentials, req.body);
     const user = await db.operator.findUnique({ where: { email } });

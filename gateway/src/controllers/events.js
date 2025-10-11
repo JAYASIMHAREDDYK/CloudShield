@@ -25,7 +25,7 @@ export function windowFor(input, hours = 1) {
 }
 
 export function eventRoutes({ db, guard, snapshot }) {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
   router.get('/me', (_req, res) => res.json(res.locals.user));
   router.get('/health', async (_req, res) => res.json(await snapshot()));
   router.get('/overview', async (req, res) => {

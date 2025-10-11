@@ -18,7 +18,7 @@ const actor = res => res.locals.user.email;
 const audit = (tx, res, operation, resource) => tx.audit.create({ data: { actor: actor(res), operation, resource } });
 
 export function operatorActions({ db, policies, guard }) {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
   router.use(roles('ADMIN', 'ANALYST'));
   router.put('/policy', async (req, res) => {
     const { revision, policy } = validate(z.strictObject({ revision: z.number().int().nonnegative(), policy: policySchema }), req.body);
@@ -70,7 +70,7 @@ export function operatorActions({ db, policies, guard }) {
 }
 
 export function adminRoutes({ db, env }) {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
   router.use(roles('ADMIN'));
   router.get('/audit', async (_req, res) => res.json(await db.audit.findMany({ orderBy: { occurredAt: 'desc' }, take: 200 })));
   router.get('/users', async (_req, res) => res.json(await db.operator.findMany({

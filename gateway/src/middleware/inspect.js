@@ -57,7 +57,7 @@ function structuralError(req, state) {
   return 0;
 }
 
-function reject(status, req, res, state) {
+function reject(status, res, state) {
   state.actionOverride = 'BLOCK';
   if (status === 405) res.set('Allow', state.expected === 'GET' ? 'GET, HEAD, OPTIONS' : state.expected + ', OPTIONS');
   if (status === 429) {
@@ -103,7 +103,7 @@ export function protect({ policies, guard, telemetry, trustedProxies }) {
       try {
         state.traffic = await guard.inspect(ip, endpoint, shape, login, policy);
       } catch {
-        return reject(503, req, res, state);
+        return reject(503, res, state);
       }
     }
     state.bot = scoreBot({ ...state.traffic, userAgent: req.get('user-agent'), accepts: req.get('accept'),
@@ -116,7 +116,7 @@ export function protect({ policies, guard, telemetry, trustedProxies }) {
     if (state.traffic.code || basicError) {
       if (basicError) state.findings = inspectRequest();
       state.inspectionMicros = (performance.now() - mark) * 1000;
-      return reject(state.traffic.code ? 429 : basicError, req, res, state);
+      return reject(state.traffic.code ? 429 : basicError, res, state);
     }
     parseRaw(req, res, error => {
       if (error) {
@@ -128,17 +128,17 @@ export function protect({ policies, guard, telemetry, trustedProxies }) {
       if (bytes.length > (store ? policy.maxBodyBytes : 32768)) {
         state.findings = inspect({ path, oversized: true }, policy);
         state.inspectionMicros = (performance.now() - mark) * 1000;
-        return reject(413, req, res, state);
+        return reject(413, res, state);
       }
       if (bytes.length && (!req.is('application/json') || method === 'GET' || method === 'HEAD')) {
-        return reject(415, req, res, state);
+        return reject(415, res, state);
       }
       let parsed;
       if (bytes.length) {
         try { parsed = JSON.parse(utf8.decode(bytes)); } catch {
           state.findings = inspect({ path: '/\u0000' }, policy);
           state.inspectionMicros = (performance.now() - mark) * 1000;
-          return reject(400, req, res, state);
+          return reject(400, res, state);
         }
       }
       if (!policy.ipAllowlist.includes(ip) && !policy.wafAllowlist.includes(path)) {
@@ -146,8 +146,8 @@ export function protect({ policies, guard, telemetry, trustedProxies }) {
         state.findings = inspectRequest(store ? parsed : undefined);
       }
       state.inspectionMicros = (performance.now() - mark) * 1000;
-      if (assess(state.findings, state.bot, state.traffic, policy).action === 'BLOCK') return reject(403, req, res, state);
-      if (store && !known) return reject(404, req, res, state);
+      if (assess(state.findings, state.bot, state.traffic, policy).action === 'BLOCK') return reject(403, res, state);
+      if (store && !known) return reject(404, res, state);
       req.inspectedBody = bytes;
       req.body = parsed;
       return next();
