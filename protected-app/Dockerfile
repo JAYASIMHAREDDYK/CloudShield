@@ -1,4 +1,4 @@
-FROM node:24-bookworm-slim AS base
+FROM node:24-trixie-slim AS base
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates openssl \
   && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
@@ -13,7 +13,12 @@ RUN npm ci --no-audit --no-fund
 COPY prisma/ prisma/
 RUN npx prisma generate --config prisma/store/prisma.config.js \
   && npm prune --omit=dev --no-audit --no-fund
-FROM base AS runtime
+FROM debian:trixie-slim AS runtime
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends ca-certificates libstdc++6 \
+  && rm -rf /var/lib/apt/lists/* \
+  && groupadd -g 1000 node && useradd -m -u 1000 -g node node
+COPY --from=base /usr/local/bin/node /usr/local/bin/node
+WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=builder /app/node_modules node_modules
 COPY --from=builder /app/prisma prisma

@@ -18,7 +18,7 @@ export function Overview({ token, tick, live, navigate }: PageProps & { navigate
   const recent = (events.data?.items ?? []).filter(event => event.action !== 'ALLOW' && event.endpoint !== '/api/{operations}').slice(0, 5);
   return <>
     <ErrorText text={summary.error || events.error || health.error || notices.error} />
-    <div className="section-meta"><span><i className={'dot ' + (live ? 'low' : 'medium')} />{live ? 'Live capture connected' : 'Polling captured data'}<span className="meta-divider" />Local or deployed traffic</span>
+    <div className="section-meta"><span><i className={'dot ' + (live ? 'low' : 'medium')} />{live ? 'Live capture connected' : 'Polling captured data'}<span className="meta-divider" />Captured traffic</span>
       <select aria-label="Overview range" value={period} onChange={e => {
         const minutes = Number(e.target.value);
         setPeriod(minutes);
@@ -36,7 +36,7 @@ export function Overview({ token, tick, live, navigate }: PageProps & { navigate
     </div>
     <div className="plots">
       <Panel title="Request throughput" detail={<span className="inline-legend"><i />Requests<i className="violet" />Mitigated</span>}>
-        <div className="plot-caption"><strong>{data ? number(data.perSecond) : '—'}</strong><span>avg requests / sec</span></div>
+        <div className="plot-caption"><strong>{data ? data.perSecond.toLocaleString(undefined, { maximumFractionDigits: 3 }) : '—'}</strong><span>avg requests / sec</span></div>
         {data ? <TrafficChart data={data} /> : <Empty>Waiting for captured traffic.</Empty>}
       </Panel>
       <Panel title="Threat distribution">{data ? <CategoryChart categories={data.categories} /> : <Empty />}</Panel>

@@ -1,4 +1,4 @@
-FROM node:24-bookworm-slim AS base
+FROM node:24-trixie-slim AS base
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates openssl \
   && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
@@ -18,7 +18,12 @@ USER node
 ENTRYPOINT ["sh", "/usr/local/bin/cloudshield-entry"]
 FROM dependencies AS production-dependencies
 RUN npm prune --omit=dev --no-audit --no-fund
-FROM base AS runtime
+FROM debian:trixie-slim AS runtime
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends ca-certificates libstdc++6 \
+  && rm -rf /var/lib/apt/lists/* \
+  && groupadd -g 1000 node && useradd -m -u 1000 -g node node
+COPY --from=base /usr/local/bin/node /usr/local/bin/node
+WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=production-dependencies /app/node_modules node_modules
 COPY --from=dependencies /app/prisma prisma

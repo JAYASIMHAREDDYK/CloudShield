@@ -6,7 +6,7 @@ const prefix = 'cloudshield:{traffic}:';
 export const exemptTraffic = Object.freeze({ code: 0, waitMs: 0, frequency: 0, repeats: 0, failures: 0 });
 
 export function trafficGuard(redis) {
-  const command = () => redis.withAbortSignal(AbortSignal.timeout(2000));
+  const command = () => redis.withCommandOptions({ timeout: 2000, rejectInFlight: true });
   const blockKey = ip => prefix + ip + ':block';
   const failureKey = ip => prefix + ip + ':failures';
   return {
