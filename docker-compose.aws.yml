@@ -1,0 +1,17 @@
+services:
+  gateway:
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION:-us-east-1}
+        awslogs-group: ${AWS_LOG_GROUP:-/cloudshield/services}
+        awslogs-stream: gateway
+        mode: non-blocking
+  protected-app:
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION:-us-east-1}
+        awslogs-group: ${AWS_LOG_GROUP:-/cloudshield/services}
+        awslogs-stream: protected-app
+        mode: non-blocking

@@ -4,6 +4,9 @@ services:
       SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS to the production DNS name}
     ports: !override ["80:80", "443:443", "443:443/udp"]
   gateway:
+    networks:
+      edge: {ipv4_address: 172.29.64.11}
+      data: {}
     environment:
       NODE_ENV: production
       OPENAPI_ENABLED: "false"
