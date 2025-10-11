@@ -1,0 +1,21 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/store"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Customer {
+  email        String @id
+  passwordHash String
+  displayName  String
+}
+
+model Product {
+  id          Int     @id
+  name        String
+  description String
+  price       Decimal @db.Decimal(10, 2)
+}

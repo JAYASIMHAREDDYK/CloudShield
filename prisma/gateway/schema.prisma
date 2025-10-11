@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/gateway"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  ANALYST
+  VIEWER
+}
+
+model Operator {
+  email        String  @id
+  passwordHash String
+  role         Role
+  enabled      Boolean @default(true)
+}
+
+model Policy {
+  id       Int  @id
+  revision Int
+  document Json
+}
+
+model SecurityEvent {
+  id               String   @id @db.Uuid
+  occurredAt       DateTime @default(now()) @db.Timestamptz(3)
+  ip               String   @db.VarChar(45)
+  endpoint         String   @db.VarChar(96)
+  method           String   @db.VarChar(12)
+  category         String   @db.VarChar(80)
+  score            Int
+  severity         String
+  rules            Json
+  reasons          Json
+  action           String
+  status           Int
+  latencyMs        Float
+  inspectionMicros Float
+  bot              String
+  botScore         Int
+
+  @@index([occurredAt(sort: Desc), id(sort: Desc)])
+  @@index([action, occurredAt(sort: Desc)])
+  @@index([status, occurredAt(sort: Desc)])
+  @@index([ip, category, occurredAt(sort: Desc)])
+}
+
+model ApiKey {
+  id        String    @id @default(uuid()) @db.Uuid
+  label     String
+  digest    String    @unique
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+}
+
+model IpBlock {
+  id         String    @id @default(uuid()) @db.Uuid
+  ip         String
+  reason     String
+  source     String
+  startedAt  DateTime  @default(now()) @db.Timestamptz(3)
+  expiresAt  DateTime  @db.Timestamptz(3)
+  releasedAt DateTime? @db.Timestamptz(3)
+
+  @@index([ip, startedAt(sort: Desc)])
+}
+
+model Audit {
+  id         String   @id @default(uuid()) @db.Uuid
+  occurredAt DateTime @default(now()) @db.Timestamptz(3)
+  actor      String
+  operation  String
+  resource   String
+
+  @@index([occurredAt(sort: Desc)])
+}
+
+model Notification {
+  id         String    @id @default(uuid()) @db.Uuid
+  occurredAt DateTime  @default(now()) @db.Timestamptz(3)
+  eventId    String    @db.Uuid
+  dedupeKey  String    @unique
+  severity   String
+  message    String
+  readAt     DateTime? @db.Timestamptz(3)
+  delivery   String
+  attempts   Int       @default(0)
+  nextTry    DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([delivery, nextTry])
+  @@index([occurredAt(sort: Desc)])
+}
