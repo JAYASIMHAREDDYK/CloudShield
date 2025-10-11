@@ -80,3 +80,24 @@ test('operator can manage firewall rules, investigate live events, and export re
   await page.getByRole('button', { name: 'Store sign in' }).click();
   await expect(page.getByText('Integration Customer', { exact: true })).toBeVisible();
 });
+
+test('each console view loads with its expected controls', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(password());
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  const checks = [
+    ['API security', 'Protected endpoints'],
+    ['Traffic protection', 'Token bucket configuration'],
+    ['Bot management', 'Bot scoring and exceptions'],
+    ['IP management', 'Active IP blocks'],
+    ['Cloud monitoring', 'Service connectivity'],
+    ['Administration', 'Notification and security settings'],
+    ['Notifications', 'Incident notifications'],
+  ];
+  for (const [link, section] of checks) {
+    await page.getByRole('link', { name: link, exact: true }).click();
+    await expect(page.getByRole('heading', { name: section, exact: true })).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  }
+});
