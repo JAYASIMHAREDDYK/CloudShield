@@ -1,0 +1,27 @@
+server:
+  port: 8081
+  shutdown: graceful
+  error:
+    include-message: never
+spring:
+  datasource:
+    url: ${STORE_DB_URL:jdbc:postgresql://localhost:5432/store}
+    username: ${STORE_DB_USER:store}
+    password: ${STORE_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  mvc:
+    problemdetails:
+      enabled: true
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+shield:
+  store-secret: ${STORE_JWT_SECRET}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
