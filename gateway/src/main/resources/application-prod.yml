@@ -1,5 +1,0 @@
-springdoc:
-  swagger-ui:
-    enabled: ${OPENAPI_ENABLED:false}
-  api-docs:
-    enabled: ${OPENAPI_ENABLED:false}

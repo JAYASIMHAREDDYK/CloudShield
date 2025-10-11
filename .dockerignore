@@ -9,3 +9,7 @@
 **/*.tfvars
 **/*.pem
 **/*.key
+prisma/generated
+test-results
+playwright-report
+coverage

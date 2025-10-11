@@ -12,3 +12,9 @@
 *.key
 .idea/
 .DS_Store
+node_modules/
+dist/
+prisma/generated/
+test-results/
+playwright-report/
+coverage/
