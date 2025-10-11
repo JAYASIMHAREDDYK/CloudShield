@@ -1,0 +1,58 @@
+name: CloudShield verification
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test-and-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      SCARF_ANALYTICS: "false"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Lint and build
+        run: |
+          npm run check
+          npm run build
+      - name: Unit and Testcontainers integration tests
+        run: npm test
+      - name: OWASP A06 dependency check
+        run: npm audit --audit-level=moderate
+      - name: Scan Git history for secrets
+        run: docker run --rm -v "${PWD}:/repo:ro" zricethezav/gitleaks:v8.30.1 git --redact /repo
+      - name: Build and start all services
+        run: docker compose up -d --build --wait
+      - name: Browser verification
+        run: |
+          npx playwright install --with-deps chromium
+          npm run browser
+      - name: SMTP delivery test
+        run: node scripts/verify-mail.js
+      - name: Local k6 acceptance
+        run: docker run --rm --network host -v "${PWD}/tests/load:/tests:ro" grafana/k6:1.5.0 run /tests/catalogue.js
+      - name: Scan application images with Trivy
+        run: |
+          set -e
+          for image in cloudshield-gateway cloudshield-protected-app cloudshield-frontend; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v cloudshield-trivy-cache:/root/.cache aquasec/trivy:0.69.3 image --scanners vuln --severity HIGH,CRITICAL --exit-code 0 "$image"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v cloudshield-trivy-cache:/root/.cache aquasec/trivy:0.69.3 image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$image"
+          done
+      - name: Show service status on failure
+        if: failure()
+        run: docker compose ps -a && docker compose logs --tail=60
+      - name: Stop CI containers
+        if: always()
+        run: docker compose down -v
