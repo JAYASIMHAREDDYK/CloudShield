@@ -16,13 +16,14 @@ export function scheduleAlerts({ db, policies, env, log, publish }) {
       const candidates = await db.$queryRaw`
         SELECT max("score") AS score, ip, category,
           (array_agg(id ORDER BY score DESC, "occurredAt" DESC))[1] AS id,
-          (array_agg(severity ORDER BY score DESC, "occurredAt" DESC))[1] AS severity
+          (array_agg(severity ORDER BY score DESC, "occurredAt" DESC))[1] AS severity,
+          (array_agg("occurredAt" ORDER BY score DESC, "occurredAt" DESC))[1] AS "chosenAt"
         FROM "SecurityEvent"
         WHERE "occurredAt" >= ${from} AND endpoint <> '/api/{operations}' AND action <> 'ALLOW'
         GROUP BY ip, category HAVING max(score) >= ${p.notificationScore} OR count(*) >= ${p.repeatedAlerts}
         ORDER BY score DESC LIMIT 25`;
       for (const candidate of candidates) {
-        const dedupeKey = [Math.floor(now.getTime() / 300000), candidate.ip, candidate.category].join('|');
+        const dedupeKey = [Math.floor(candidate.chosenAt.getTime() / 300000), candidate.ip, candidate.category].join('|');
         const notification = {
           dedupeKey, eventId: candidate.id, severity: candidate.severity,
           message: (candidate.score >= p.notificationScore ? 'Threshold reached: ' : 'Repeated activity: ') + candidate.category,

@@ -92,10 +92,10 @@ main#main-content { max-width: 1700px; margin: auto; padding: 29px 29px 36px; }
 .inline-legend i.violet { background: #8899ff; margin-left: 4px; }
 .chart-line { height: 215px; min-width: 0; padding: 0 16px 14px; }
 .distribution { min-height: 255px; padding: 0 15px 14px; display: flex; flex-direction: column; gap: 12px; }
-.ring { position: relative; height: 143px; max-width: 160px; width: 100%; margin: auto; }
-.ring-label { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
-.ring-label strong { font-size: 26px; line-height: 1.1; letter-spacing: -.045em; }
-.ring-label small { font-size: 10px; color: var(--muted); }
+.threat-ring { position: relative; height: 143px; max-width: 160px; width: 100%; margin: auto; }
+.threat-ring-label { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
+.threat-ring-label strong { font-size: 26px; line-height: 1.1; letter-spacing: -.045em; }
+.threat-ring-label small { font-size: 10px; color: var(--muted); }
 .legend-list { margin: 0; padding: 0; display: grid; gap: 5px; list-style: none; }
 .legend-list li { display: flex; justify-content: space-between; gap: 4px; align-items: center; color: #aab9c8; font-size: 11px; }
 .legend-list li span { display: inline-flex; align-items: center; gap: 7px; }

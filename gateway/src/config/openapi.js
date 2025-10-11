@@ -1,4 +1,5 @@
 import express from 'express';
+import { defaultPolicy } from '../../../security-service/src/policy.js';
 import { getAbsoluteFSPath } from 'swagger-ui-dist';
 
 const ref = name => ({ $ref: '#/components/schemas/' + name });
@@ -90,8 +91,8 @@ export function apiSpec(policy) {
   };
 }
 
-export function swagger(app, policies) {
-  app.get('/openapi.json', (_req, res) => res.json(apiSpec(policies.get().policy)));
+export function swagger(app) {
+  app.get('/openapi.json', (_req, res) => res.json(apiSpec(defaultPolicy())));
   const assets = getAbsoluteFSPath();
   const allowed = new Set(['/swagger-ui.css', '/swagger-ui-bundle.js']);
   const send = express.static(assets, { index: false, fallthrough: false });

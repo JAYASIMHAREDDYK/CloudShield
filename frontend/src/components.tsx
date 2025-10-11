@@ -111,14 +111,14 @@ export function TrafficChart({ data }: { data: Summary }) {
 
 export function CategoryChart({ categories }: { categories: Summary['categories'] }) {
   const total = categories.reduce((sum, item) => sum + item.count, 0);
-  return <div className="distribution"><div className="ring">
+  return <div className="distribution"><div className="threat-ring">
     <Doughnut role="img" aria-label="Threat categories" data={{
       labels: categories.length ? categories.map(item => item.category) : ['No incidents'],
       datasets: [{ data: categories.length ? categories.map(item => item.count) : [1],
         backgroundColor: categories.length ? accents : ['#243444'], borderWidth: 0, spacing: categories.length > 1 ? 4 : 0 }],
     }} options={{ cutout: '78%', responsive: true, maintainAspectRatio: false, animation: false,
       plugins: { legend: { display: false }, tooltip: { enabled: Boolean(categories.length) } } }} />
-    <div className="ring-label"><strong>{number(total)}</strong><small>Threat events</small></div>
+    <div className="threat-ring-label"><strong>{number(total)}</strong><small>Threat events</small></div>
   </div>
   <ul className="legend-list">{categories.length ? categories.slice(0, 6).map((item, i) => <li key={item.category}>
     <span><i style={{ background: accents[i % accents.length] }} />{item.category}</span><b>{item.count}</b></li>) :

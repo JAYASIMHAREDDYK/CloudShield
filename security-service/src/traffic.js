@@ -6,6 +6,7 @@ const prefix = 'cloudshield:{traffic}:';
 export const exemptTraffic = Object.freeze({ code: 0, waitMs: 0, frequency: 0, repeats: 0, failures: 0 });
 
 export function trafficGuard(redis) {
+  const command = () => redis.withAbortSignal(AbortSignal.timeout(2000));
   const blockKey = ip => prefix + ip + ':block';
   const failureKey = ip => prefix + ip + ':failures';
   return {
@@ -15,12 +16,12 @@ export function trafficGuard(redis) {
         client + 'frequency', client + 'shape:' + endpoint + ':' + shape, client + 'violations', failureKey(ip)];
       const args = [p.ipRate, p.ipBurst, p.endpointRate, p.endpointBurst, p.burstViolations,
         p.blockSeconds, +login, p.loginFailures, p.globalEndpointRate].map(String);
-      const [code, waitMs, frequency, repeats, failures] = await redis.eval(traffic, { keys, arguments: args });
+      const [code, waitMs, frequency, repeats, failures] = await command().eval(traffic, { keys, arguments: args });
       return { code, waitMs, frequency, repeats, failures };
     },
-    authFailure: ip => redis.eval(failure, { keys: [failureKey(ip)], arguments: [] }),
-    block: (ip, seconds) => redis.set(blockKey(ip), 'MANUAL', { expiration: { type: 'EX', value: seconds } }),
-    unblock: ip => redis.del(blockKey(ip)),
-    ttl: ip => redis.pTTL(blockKey(ip)),
+    authFailure: ip => command().eval(failure, { keys: [failureKey(ip)], arguments: [] }),
+    block: (ip, seconds) => command().set(blockKey(ip), 'MANUAL', { expiration: { type: 'EX', value: seconds } }),
+    unblock: ip => command().del(blockKey(ip)),
+    ttl: ip => command().pTTL(blockKey(ip)),
   };
 }

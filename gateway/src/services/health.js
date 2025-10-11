@@ -7,7 +7,7 @@ export function healthService({ db, redis, env, policies, cloud }) {
   async function snapshot() {
     const [postgres, cache, store] = await Promise.allSettled([
       db.$queryRaw`SELECT 1`,
-      redis.ping(),
+      redis.withAbortSignal(AbortSignal.timeout(2000)).ping(),
       fetch(new URL('/health', env.STORE_URL), { signal: AbortSignal.timeout(2000) }).then(async response => {
         await response.body?.cancel();
         if (!response.ok) throw new Error('Store is unavailable');

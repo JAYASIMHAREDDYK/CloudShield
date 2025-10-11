@@ -62,7 +62,7 @@ function reject(status, res, state) {
   if (status === 405) res.set('Allow', state.expected === 'GET' ? 'GET, HEAD, OPTIONS' : state.expected + ', OPTIONS');
   if (status === 429) {
     res.set('Retry-After', String(Math.max(1, Math.ceil(state.traffic.waitMs / 1000))));
-    state.actionOverride = 'RATE_LIMIT';
+    state.actionOverride = state.traffic.code === 3 ? 'BLOCK' : 'RATE_LIMIT';
   }
   const messages = {
     400: 'Invalid request', 403: 'Blocked by CloudShield', 404: 'Endpoint not found',
@@ -160,13 +160,11 @@ export function storeProxy(target) {
     target, changeOrigin: true, xfwd: false, timeout: 9500, proxyTimeout: 8000,
     on: {
       proxyReq(upstream, req, res) {
-        for (const name of Object.keys(req.headers)) {
-          if (name === 'forwarded' || name.startsWith('x-forwarded-') || name === 'x-api-key'
-              || name === 'cookie' || name === 'transfer-encoding') upstream.removeHeader(name);
+        const permitted = new Set(['host', 'accept', 'user-agent', 'authorization', 'content-type']);
+        const hopByHop = new Set((req.get('connection') ?? '').toLowerCase().split(',').map(name => name.trim()));
+        for (const name of upstream.getHeaderNames()) {
+          if (name !== 'host' && (!permitted.has(name) || hopByHop.has(name))) upstream.removeHeader(name);
         }
-        upstream.removeHeader('connection');
-        upstream.removeHeader('te');
-        upstream.removeHeader('trailer');
         upstream.setHeader('X-Request-ID', res.locals.requestId);
         upstream.setHeader('Content-Length', req.inspectedBody.length);
         if (req.inspectedBody.length) upstream.write(req.inspectedBody);

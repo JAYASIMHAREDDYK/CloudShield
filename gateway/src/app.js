@@ -34,7 +34,7 @@ export async function createGateway(deps) {
     res.type(telemetry.registry.contentType).send(await telemetry.registry.metrics());
   });
   if (env.OPENAPI_ENABLED === 'true' || (env.OPENAPI_ENABLED !== 'false' && env.NODE_ENV !== 'production')) {
-    swagger(app, policies);
+    swagger(app);
   }
   app.use((req, res, next) => {
     if (req.path.startsWith('/api/')) res.set('Cache-Control', 'no-store');
