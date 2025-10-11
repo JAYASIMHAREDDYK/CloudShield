@@ -13,3 +13,6 @@ prisma/generated
 test-results
 playwright-report
 coverage
+**/*.dump
+**/*.p12
+**/.npmrc
