@@ -2,5 +2,11 @@
   "name": "security-service",
   "version": "1.0.0",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "ipaddr.js": "2.5.0",
+    "zod": "4.6.7",
+    "@node-rs/argon2": "2.2.2",
+    "jose": "6.3.0"
+  }
 }

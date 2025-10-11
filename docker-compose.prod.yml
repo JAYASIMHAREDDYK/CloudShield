@@ -1,0 +1,12 @@
+services:
+  frontend:
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS to the production DNS name}
+    ports: !override ["80:80", "443:443", "443:443/udp"]
+  gateway:
+    environment:
+      NODE_ENV: production
+      OPENAPI_ENABLED: "false"
+      SMTP_HOST: ${SMTP_HOST:-localhost}
+  mailpit:
+    profiles: [local]

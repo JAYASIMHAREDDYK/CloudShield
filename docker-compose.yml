@@ -1,0 +1,164 @@
+name: cloudshield
+x-node: &node
+  restart: unless-stopped
+  init: true
+  security_opt: [no-new-privileges:true]
+services:
+  bootstrap:
+    image: alpine:3.22
+    entrypoint: ["sh", "/bootstrap.sh"]
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    volumes:
+      - ./scripts/bootstrap.sh:/bootstrap.sh:ro
+      - database-keys:/database
+      - gateway-keys:/gateway
+      - store-keys:/store
+      - redis-keys:/redis
+    network_mode: none
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    depends_on:
+      bootstrap: {condition: service_completed_successfully}
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/keys/postgres
+    volumes:
+      - database:/var/lib/postgresql/data
+      - database-keys:/run/keys:ro
+      - ./scripts/postgres-init.sh:/docker-entrypoint-initdb.d/10-cloudshield.sh:ro
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 4s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    depends_on:
+      bootstrap: {condition: service_completed_successfully}
+    command: ["sh", "-ec", "printf 'requirepass %s\nappendonly yes\nmaxmemory 128mb\nmaxmemory-policy noeviction\n' \"$$(cat /run/keys/password)\" > /tmp/cloudshield.conf; chown redis:redis /tmp/cloudshield.conf; chmod 0400 /tmp/cloudshield.conf; exec docker-entrypoint.sh redis-server /tmp/cloudshield.conf"]
+    volumes:
+      - redis-data:/data
+      - redis-keys:/run/keys:ro
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(cat /run/keys/password) redis-cli ping | grep -qx PONG"]
+      interval: 4s
+      timeout: 3s
+      retries: 20
+  migrate-gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+      target: migration
+    command: ["gateway", "node", "node_modules/prisma/build/index.js", "migrate", "deploy", "--config", "prisma/gateway/prisma.config.js"]
+    depends_on:
+      db: {condition: service_healthy}
+    volumes:
+      - gateway-keys:/run/keys:ro
+      - redis-keys:/run/redis:ro
+    networks: [data]
+  migrate-store:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+      target: migration
+    command: ["store", "node", "node_modules/prisma/build/index.js", "migrate", "deploy", "--config", "prisma/store/prisma.config.js"]
+    depends_on:
+      db: {condition: service_healthy}
+    volumes:
+      - store-keys:/run/keys:ro
+    networks: [data]
+  protected-app:
+    <<: *node
+    build:
+      context: .
+      dockerfile: protected-app/Dockerfile
+    depends_on:
+      migrate-store: {condition: service_completed_successfully}
+    networks: [data]
+    volumes:
+      - store-keys:/run/keys:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8081/health').then(r=>process.exit(+!r.ok)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  gateway:
+    <<: *node
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    depends_on:
+      migrate-gateway: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      protected-app: {condition: service_healthy}
+    environment:
+      NODE_ENV: ${CLOUDSHIELD_PROFILE:-development}
+      STORE_URL: http://protected-app:8081
+      TRUSTED_PROXIES: 172.29.64.10
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@cloudshield.local}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      ALERT_FROM: ${ALERT_FROM:-cloudshield@cloudshield.local}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      CLOUDWATCH_ENABLED: ${CLOUDWATCH_ENABLED:-false}
+      REPORTS_S3_BUCKET: ${REPORTS_S3_BUCKET:-}
+      OPENAPI_ENABLED: ${OPENAPI_ENABLED:-true}
+    volumes:
+      - gateway-keys:/run/keys:ro
+      - redis-keys:/run/redis:ro
+    networks: [edge, data]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(+!r.ok)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  frontend:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    depends_on:
+      gateway: {condition: service_healthy}
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports: ["127.0.0.1:${CLOUDSHIELD_PORT:-8080}:80"]
+    volumes:
+      - tls:/data
+      - caddy-config:/config
+    networks:
+      edge: {ipv4_address: 172.29.64.10}
+  mailpit:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    environment:
+      MP_MAX_MESSAGES: "200"
+    networks: [data, edge]
+    ports: ["127.0.0.1:${MAILPIT_PORT:-8025}:8025"]
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+networks:
+  edge:
+    ipam:
+      config: [{subnet: 172.29.64.0/24}]
+  data:
+    internal: true
+volumes:
+  database:
+  redis-data:
+  tls:
+  caddy-config:
+  database-keys:
+  gateway-keys:
+  store-keys:
+  redis-keys:

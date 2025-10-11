@@ -2,13 +2,37 @@
   "name": "cloudshield",
   "private": true,
   "type": "module",
-  "engines": {"node": ">=24.0.0"},
-  "workspaces": ["gateway", "security-service", "protected-app", "frontend"],
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "workspaces": [
+    "gateway",
+    "security-service",
+    "protected-app",
+    "frontend"
+  ],
   "scripts": {
     "generate": "prisma generate --config prisma/gateway/prisma.config.js && prisma generate --config prisma/store/prisma.config.js",
     "check": "eslint gateway security-service protected-app frontend/src tests scripts prisma",
     "build": "npm run generate && npm run build -w frontend",
     "test": "vitest run",
     "browser": "playwright test"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.2",
+    "@testcontainers/postgresql": "12.2.2",
+    "eslint": "10.16.0",
+    "globals": "17.15.0",
+    "prisma": "7.10.1",
+    "supertest": "7.3.2",
+    "testcontainers": "12.2.2",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2"
   }
 }

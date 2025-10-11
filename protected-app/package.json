@@ -2,5 +2,15 @@
   "name": "protected-app",
   "version": "1.0.0",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "express": "5.3.0",
+    "helmet": "8.3.0",
+    "pino": "10.4.0",
+    "zod": "4.6.7",
+    "security-service": "1.0.0"
+  },
+  "scripts": {
+    "start": "node src/index.js"
+  }
 }
