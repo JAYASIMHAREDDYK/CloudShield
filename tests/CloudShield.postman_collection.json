@@ -1,0 +1,33 @@
+{
+  "info": {
+    "name": "CloudShield local verification",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run against your Docker Compose gateway only. Set adminPassword locally before running."
+  },
+  "variable": [
+    { "key": "base", "value": "http://127.0.0.1:8080" },
+    { "key": "adminEmail", "value": "admin@cloudshield.local" },
+    { "key": "adminPassword", "value": "" },
+    { "key": "jwt", "value": "" }
+  ],
+  "item": [
+    { "name": "Readiness", "request": { "method": "GET", "url": "{{base}}/health" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.response.to.have.status(200);"] } }] },
+    { "name": "Operator login",
+      "request": { "method": "POST", "url": "{{base}}/api/auth/login", "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"email\":\"{{adminEmail}}\",\"password\":\"{{adminPassword}}\"}" } },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.response.to.have.status(200);", "pm.collectionVariables.set('jwt', pm.response.json().token);"
+      ] } }] },
+    { "name": "Catalogue search", "request": { "method": "GET", "url": "{{base}}/app-api/products?search=USB" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.response.to.have.status(200);", "pm.expect(pm.response.json()).to.be.an('array');"] } }] },
+    { "name": "Profile requires a customer token", "request": { "method": "GET", "url": "{{base}}/app-api/profile" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.response.to.have.status(401);"] } }] },
+    { "name": "Read captured activity", "request": { "method": "GET", "url": "{{base}}/api/overview",
+      "header": [{ "key": "Authorization", "value": "Bearer {{jwt}}" }] },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.response.to.have.status(200);", "pm.expect(pm.response.json().timeline).to.be.an('array');"] } }] },
+    { "name": "Download CSV", "request": { "method": "GET", "url": "{{base}}/api/reports/download/csv",
+      "header": [{ "key": "Authorization", "value": "Bearer {{jwt}}" }] },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.response.to.have.status(200);", "pm.expect(pm.response.headers.get('Content-Disposition')).to.include('.csv');"] } }] }
+  ]
+}
