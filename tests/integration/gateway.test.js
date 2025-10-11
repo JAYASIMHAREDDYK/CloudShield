@@ -166,12 +166,12 @@ describe('gateway with PostgreSQL, Redis and a real upstream', () => {
     gatewayServer.on('connection', track);
     try {
       for (let i = 0; i < 15; i++) {
-        await new Promise((resolve, reject) => {
+        const status = await new Promise((resolve, reject) => {
           get({ hostname: '127.0.0.1', port: gatewayServer.address().port, path: productPath, agent }, response => {
-            expect(response.statusCode).toBe(200);
-            response.resume().on('end', resolve).on('error', reject);
+            response.resume().on('end', () => resolve(response.statusCode)).on('error', reject);
           }).on('error', reject);
         });
+        expect(status).toBe(200);
       }
       expect(sockets).toHaveLength(1);
       expect(sockets[0].listenerCount('timeout')).toBeLessThan(4);

@@ -36,7 +36,8 @@ test('operator can manage firewall rules, investigate live events, and export re
   await page.getByRole('textbox', { name: 'Search events' }).fill(blocked.headers()['x-request-id']);
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page.getByText('Browser training marker', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: /^View event / }).click();
+  const match = page.getByRole('button', { name: 'View event ' + blocked.headers()['x-request-id'], exact: true });
+  await match.click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.getByText('WAF ' + identifier, { exact: true })).toBeVisible();
   if (process.env.CLOUDSHIELD_SCREENSHOTS === '1') {
@@ -96,7 +97,7 @@ test('each console view loads with its expected controls', async ({ page }) => {
     ['Notifications', 'Incident notifications'],
   ];
   for (const [link, section] of checks) {
-    await page.getByRole('link', { name: link, exact: true }).click();
+    await page.getByRole('link', { name: link, exact: link !== 'Notifications' }).click();
     await expect(page.getByRole('heading', { name: section, exact: true })).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
   }
