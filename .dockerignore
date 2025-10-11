@@ -1,0 +1,11 @@
+.git
+.env
+.env.*
+**/target
+**/node_modules
+**/dist
+**/.terraform
+**/*.tfstate*
+**/*.tfvars
+**/*.pem
+**/*.key
